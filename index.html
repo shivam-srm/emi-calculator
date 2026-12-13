@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMI Calculator | Shivam Rai</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fb;color:#172246;font:16px Arial,sans-serif}
+main{max-width:1040px;margin:auto;padding:7vh 22px 30px}
+header,section,footer,label,.line,.ticks{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{justify-content:flex-start;gap:17px;margin-bottom:30px}
+svg{width:55px;background:#5146df;border-radius:16px;padding:12px;color:white}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.5px;margin:0}
+p,footer,.ticks{color:#63708b;font-size:14px;line-height:1.5}
+p{margin:5px 0 0}
+article{display:grid;grid-template-columns:1.18fr 1fr;background:white;border-radius:25px;box-shadow:0 15px 55px #29326110;overflow:hidden}
+form,aside{padding:38px}
+h2{font-size:21px;margin:0;letter-spacing:-.5px}
+button{cursor:pointer;font:inherit;border:0;background:none;color:#5146df;font-size:14px;padding:7px}
+button:hover,a:hover{text-decoration:underline}
+.field{margin-top:33px}
+label{font-weight:600;font-size:15px}
+.box{display:flex;align-items:center;background:#f5f5ff;border:1px solid #dedffc;padding:11px;border-radius:9px;color:#5146df;gap:6px}
+input{font:inherit;color:inherit;background:none;border:none;text-align:right;width:105px;min-width:0}
+input[type=range]{appearance:none;width:100%;height:6px;border-radius:6px;margin:22px 0 8px;cursor:pointer;background:linear-gradient(90deg,#584fe4 var(--fill),#e8ebf5 var(--fill))}
+input::-webkit-slider-thumb{appearance:none;background:#574ee6;border:3px solid white;box-shadow:0 1px 6px #29228666;border-radius:50%;width:21px;height:21px}
+.ticks{font-size:13px}
+aside{background:linear-gradient(145deg,#212c61,#121938);color:white;text-align:center}
+aside p{color:#c6ceed;font-size:16px}
+strong{display:block;font-size:clamp(32px,4vw,46px);letter-spacing:-1.5px;margin:6px 0}
+#ring{width:166px;height:166px;margin:26px auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#968bff var(--share),#54dec9 var(--share))}
+#ring div{background:#1b2450;border-radius:50%;width:130px;height:130px;display:grid;place-content:center;color:#c6ceed;font-size:13px}
+#share{font-size:25px;color:white;margin-bottom:4px}
+.line{margin:18px 0;font-size:15px}
+.line span{color:#d6dbf3}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#968bff;margin-right:9px}
+.total{border-top:1px solid #ffffff30;padding-top:21px;font-size:17px;margin-bottom:0}
+footer{margin-top:23px;flex-wrap:wrap;font-size:13px}
+a{color:#5045dc;text-decoration:none;font-weight:bold}
+@media(max-width:760px){article{grid-template-columns:1fr}main{max-width:540px;padding:30px 14px}form,aside{padding:26px 20px}header{gap:12px}svg{flex-shrink:0;width:45px;padding:9px}input{width:91px}label{font-size:14px}}
+</style>
+<main>
+<header><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2" width="22" height="28" rx="4"/><path d="M10 9h12M11 15h.1m5 0h.1m5 0h.1M11 20h.1m5 0h.1m5 0v5M11 25h.1m5 0h.1"/></svg>
+<div><h1>EMI Calculator</h1><p>See how your loan terms affect your monthly payment.</p></div></header>
+<article>
+<form><section><h2>Loan details</h2><button type="button" id="reset">↺ Reset</button></section></form>
+<aside aria-live="polite">
+<p>Monthly EMI</p><strong id="emi"></strong>
+<div id="ring"><div><b id="share"></b>Principal</div></div>
+<div class="line"><span><i></i>Principal amount</span><b id="principal"></b></div>
+<div class="line"><span><i style="background:#54dec9"></i>Total interest</span><b id="interest"></b></div>
+<div class="line total">Total payment<b id="total"></b></div>
+</aside>
+</article>
+<footer><span>Estimate assumes a fixed rate and excludes fees.</span><span>Developed by <a href="https://techwithshivam.in/" target="_blank" rel="noopener">Shivam Rai ↗</a></span></footer>
+</main>
+<script>
+const get=id=>document.getElementById(id)
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN')
+const form=document.querySelector('form')
+form.onsubmit=e=>e.preventDefault()
+const fields=[
+ ['Loan amount','₹',1000,10000000,1000000,'₹1,000','₹1 Cr'],
+ ['Annual interest rate','%',0,40,8.5,'0%','40%'],
+ ['Loan tenure','years',1,30,5,'1 year','30 years']
+]
+const controls=fields.map(([name,unit,min,max,start,left,right],i)=>{
+ const div=document.createElement('div')
+ div.className='field'
+ div.innerHTML=`<label>${name}<span class="box">${i?'':'₹'}<input inputmode="${i===1?'decimal':'numeric'}" required aria-label="${name}">${i?unit:''}</span></label>
+ <input type="range" min="${min}" max="${max}" step="${i===1?.01:1}" aria-label="${name} slider">
+ <div class="ticks"><span>${left}</span><span>${right}</span></div>`
+ form.append(div)
+ const [box,slider]=div.querySelectorAll('input')
+ function sync(value){
+  slider.value=value
+  box.value=slider.valueAsNumber.toLocaleString('en-IN')
+  box.setCustomValidity('')
+ }
+ slider.oninput=()=>{sync(slider.value);render()}
+ box.onfocus=()=>{box.value=box.value.replaceAll(',','');box.select()}
+ box.oninput=()=>{
+  const raw=box.value.replaceAll(',','')
+  const valid=(i===1?/^(?:\d+\.?\d{0,2}|\.\d{1,2})$/:/^\d+$/).test(raw)&&+raw>=min&&+raw<=max
+  box.setCustomValidity(valid?'': 'Enter a value between '+left+' and '+right)
+  if(valid)slider.value=raw
+  render()
+ }
+ box.onblur=()=>{sync(slider.value);render()}
+ return {slider,reset:()=>sync(start)}
+})
+function render(){
+ const [p,rate,years]=controls.map(({slider})=>{
+  slider.style.setProperty('--fill',100*(slider.value-slider.min)/(slider.max-slider.min)+'%')
+  return slider.valueAsNumber
+ })
+ const r=rate/1200,n=years*12
+ const payment=r?p*r/-Math.expm1(-n*Math.log1p(r)):p/n
+ const total=payment*n,share=100*p/total
+ const valid=form.checkValidity()
+ for(const [id,value] of Object.entries({emi:payment,principal:p,interest:total-p,total})){
+  get(id).textContent=valid?money(value):'—'
+ }
+ get('ring').style.setProperty('--share',valid?share+'%':'0%')
+ get('share').textContent=valid?share.toFixed(1)+'%':'—'
+}
+get('reset').onclick=()=>{controls.forEach(c=>c.reset());render()}
+get('reset').click()
+</script>
+</html>
